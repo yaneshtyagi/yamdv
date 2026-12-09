@@ -26,6 +26,48 @@ npm run dist          # platform installer/archive
 
 On Apple Silicon macOS, the unpacked app is `release/mac-arm64/YAMDV.app`. Intel macOS uses `release/mac/YAMDV.app`. Windows targets NSIS and Linux targets AppImage; build on the corresponding target OS. Signing/notarization credentials are not included. The provided build is unsigned.
 
+## Command line
+
+The desktop app opens a file or folder passed as an argument:
+
+```sh
+yamdv .                  # open the current folder
+yamdv notes.md           # open a Markdown file
+yamdv a.md docs/b.md     # open several files as tabs
+yamdv ~/projects/wiki    # open any folder
+```
+
+Relative paths resolve against the directory you run the command from. If the arguments include a folder, the first folder opens; otherwise every Markdown file opens in its own tab. Missing paths and non-Markdown files are reported in the window. When YAMDV is already running, the command opens a new window in the existing app.
+
+### Put `yamdv` on your PATH
+
+**From a source checkout** (any OS), after `npm install` and `npm run build`:
+
+```sh
+npm link                 # or: npm install -g .
+```
+
+This installs `bin/yamdv.cjs`, which starts the checkout's Electron app in the background. Remove it with `npm unlink -g yamdv`.
+
+**Packaged app on macOS:** the app bundle ships a launcher script. Link it once:
+
+```sh
+sudo ln -sf /Applications/YAMDV.app/Contents/Resources/bin/yamdv /usr/local/bin/yamdv
+```
+
+**Packaged app on Linux (AppImage):** the AppImage itself accepts paths, so link it as `yamdv`:
+
+```sh
+chmod +x YAMDV-*.AppImage
+ln -sf "$PWD"/YAMDV-*.AppImage ~/.local/bin/yamdv
+```
+
+For an unpacked Linux build (`npm run package`), link `release/linux-unpacked/resources/bin/yamdv` instead.
+
+**Packaged app on Windows:** add `<install folder>\resources\bin` to your `PATH`; it contains `yamdv.cmd`. Running `YAMDV.exe <path>` directly works too.
+
+The browser build has no command-line entry point.
+
 ## Reading and windows
 
 The two toolbar buttons open Markdown files or a folder. Supported extensions: `.md`, `.markdown`, `.mdown`, `.mkd`. Folder opening is recursive; hidden entries, symbolic-link entries, and `node_modules` are skipped on desktop. Dropped files are also supported.
@@ -145,6 +187,7 @@ Optional **Vim Navigation** adds j/k, h/l, gg/G to sidebar navigation. It is a s
 npm test                 # model, migrations, persistence, outline, search, permissions, commands
 npm run test:ui          # production build + browser integration suite (Chrome)
 npm run test:smoke       # production build + native Electron integration suite
+npm run test:launch      # Electron command-line launch (folder, file, second instance)
 npm run test:reading     # browser keyboard/reading workflow
 npm run test:reading:desktop # Electron keyboard/reading workflow
 npm run test:cursor      # browser wrapping/cursor/Vim/clipboard/UI-zoom workflow

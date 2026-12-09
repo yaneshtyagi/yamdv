@@ -6,6 +6,8 @@ YAMDV (Yet Another MarkDown Viewer) is a local Markdown reading application for 
 
 Use **Open Markdown Files** to select one or more `.md`, `.markdown`, `.mdown`, or `.mkd` files. Use **Open Folder** to browse a folder recursively. You can also drop Markdown files onto the window.
 
+On desktop you can also open from a terminal: `yamdv .` opens the current folder and `yamdv notes.md` opens a file. Relative paths resolve against the terminal's current directory. See the README for putting `yamdv` on your PATH.
+
 Opening a file normally replaces the active tab. Selecting several files opens the first in the active tab and the rest in new tabs. Opening a folder lists its Markdown files and opens the first one. Hidden entries and `node_modules` are skipped; desktop folder scans do not follow symbolic-link entries.
 
 ## Tabs and reading history

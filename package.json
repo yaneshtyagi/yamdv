@@ -6,6 +6,9 @@
   "author": "YAMDV",
   "type": "module",
   "main": "electron/main.cjs",
+  "bin": {
+    "yamdv": "bin/yamdv.cjs"
+  },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
@@ -24,7 +27,8 @@
     "test:cursor": "npm run build && node tests/cursor-ui.mjs",
     "test:cursor:desktop": "npm run build && node tests/cursor-ui.mjs --desktop",
     "test:scroll": "npm run build && node tests/scroll-ui.mjs",
-    "test:scroll:desktop": "npm run build && node tests/scroll-ui.mjs --desktop"
+    "test:scroll:desktop": "npm run build && node tests/scroll-ui.mjs --desktop",
+    "test:launch": "npm run build && node tests/launch.mjs"
   },
   "build": {
     "appId": "com.yamdv.app",
@@ -55,7 +59,27 @@
       "target": "AppImage",
       "icon": "build/icon.png"
     },
-    "electronDist": "node_modules/electron/dist"
+    "electronDist": "node_modules/electron/dist",
+    "extraResources": [
+      {
+        "from": "build/cli",
+        "to": "bin"
+      }
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown",
+          "mdown",
+          "mkd"
+        ],
+        "name": "Markdown Document",
+        "description": "Markdown document",
+        "role": "Viewer",
+        "mimeType": "text/markdown"
+      }
+    ]
   },
   "dependencies": {
     "dompurify": "^3.4.17",

@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("yamdv", {
   },
   copyText: (text) => ipcRenderer.invoke("copy-text", text),
   openExternal: (url) => ipcRenderer.invoke("external", url),
+  launchTarget: () => ipcRenderer.invoke("launch-target"),
   newWindow: () => ipcRenderer.invoke("new-window"),
   getLibrary: () => ipcRenderer.invoke("get-library"),
   mutateLibrary: (op) => ipcRenderer.invoke("mutate-library", op),

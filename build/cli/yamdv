@@ -1,0 +1,29 @@
+#!/bin/sh
+# Command-line launcher shipped inside packaged YAMDV builds (macOS, Linux dir).
+# Symlink it onto PATH, e.g.:
+#   ln -s /Applications/YAMDV.app/Contents/Resources/bin/yamdv /usr/local/bin/yamdv
+SOURCE="$0"
+while [ -L "$SOURCE" ]; do
+  DIR=$(cd -P "$(dirname "$SOURCE")" && pwd)
+  SOURCE=$(readlink "$SOURCE")
+  case "$SOURCE" in /*) ;; *) SOURCE="$DIR/$SOURCE" ;; esac
+done
+DIR=$(cd -P "$(dirname "$SOURCE")" && pwd)
+if [ "$(uname)" = "Darwin" ]; then
+  APP="$DIR/../../MacOS/YAMDV"
+else
+  APP="$DIR/../../yamdv"
+fi
+if [ ! -x "$APP" ]; then
+  echo "yamdv: cannot find the YAMDV executable at $APP" >&2
+  exit 1
+fi
+# Pass absolute paths so they never depend on the app's working directory.
+for arg in "$@"; do
+  shift
+  case "$arg" in
+    -*|/*) set -- "$@" "$arg" ;;
+    *) set -- "$@" "$PWD/$arg" ;;
+  esac
+done
+nohup "$APP" "$@" >/dev/null 2>&1 &

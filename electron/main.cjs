@@ -16,7 +16,8 @@ let normalize, applyOperation;
 const commands = require("../shared/commands.json");
 const allowed = new Set(),
   assets = new Set(),
-  contexts = new Map();
+  contexts = new Map(),
+  launches = new Map();
 let library,
   queue = Promise.resolve(),
   grantQueue = Promise.resolve();
@@ -90,6 +91,63 @@ async function status(p) {
     return ["ENOENT", "ENOTDIR"].includes(e.code) ? "missing" : "inaccessible";
   }
 }
+// Paths passed on the command line (`yamdv .`, `yamdv notes.md`). Switches are
+// ignored, and so is the app directory that `electron <app>` receives first
+// when running from source.
+function launchPaths(argv) {
+  const paths = argv.slice(1).filter((arg) => arg && !arg.startsWith("-"));
+  return app.isPackaged ? paths : paths.slice(1);
+}
+// Resolves a pending launch request into the same shapes the pickers return.
+// The first folder wins; otherwise all Markdown files open as tabs.
+async function resolveLaunch({ paths, cwd }) {
+  const files = [],
+    errors = [];
+  for (const arg of paths) {
+    const p = path.resolve(cwd, arg);
+    let stat;
+    try {
+      stat = await fs.stat(p);
+    } catch {
+      errors.push(`${arg}: No such file or folder.`);
+      continue;
+    }
+    try {
+      if (stat.isDirectory()) {
+        const root = await fs.realpath(p),
+          result = { kind: "folder", name: path.basename(root) };
+        result.files = await scan(root);
+        await saveGrants();
+        return { ...result, errors };
+      }
+      files.push(await describe(p));
+    } catch (e) {
+      errors.push(`${arg}: ${e.message}.`);
+    }
+  }
+  if (files.length) await saveGrants();
+  return { kind: "files", files: files.length ? files : null, errors };
+}
+function openLaunch(paths, cwd) {
+  if (paths.length) createWindow({ paths, cwd });
+  else createWindow();
+}
+// macOS delivers Finder "Open With", double-clicks, and `open -a YAMDV file`
+// as open-file events, which can arrive before the first window exists.
+let macOpened = [],
+  macTimer,
+  started = false;
+app.on("open-file", (event, p) => {
+  event.preventDefault();
+  macOpened.push(p);
+  if (!started) return;
+  clearTimeout(macTimer);
+  macTimer = setTimeout(() => {
+    const paths = macOpened;
+    macOpened = [];
+    createWindow({ paths, cwd: process.cwd() });
+  }, 100);
+});
 function command(id) {
   const win = BrowserWindow.getFocusedWindow();
   if (!win) return;
@@ -162,7 +220,7 @@ function buildMenu() {
   else template[0].submenu.push({ type: "separator" }, { role: "quit" });
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
-function createWindow() {
+function createWindow(launch) {
   const win = new BrowserWindow({
     width: 1350,
     height: 880,
@@ -182,7 +240,11 @@ function createWindow() {
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.on("focus", buildMenu);
   const contentsId = win.webContents.id;
-  win.on("closed", () => contexts.delete(contentsId));
+  if (launch) launches.set(contentsId, launch);
+  win.on("closed", () => {
+    contexts.delete(contentsId);
+    launches.delete(contentsId);
+  });
   win.webContents.on("zoom-changed", (e, direction) => {
     e.preventDefault();
     win.webContents.send(
@@ -203,7 +265,10 @@ if (profileArgument)
     path.resolve(profileArgument.slice("--user-data-dir=".length)),
   );
 if (!app.requestSingleInstanceLock()) app.quit();
-else app.on("second-instance", () => app.whenReady().then(createWindow));
+else
+  app.on("second-instance", (_, argv, workingDirectory) =>
+    app.whenReady().then(() => openLaunch(launchPaths(argv), workingDirectory)),
+  );
 app.whenReady().then(async () => {
   ({ normalize, applyOperation } = await import("../shared/library.mjs"));
   try {
@@ -303,6 +368,11 @@ app.whenReady().then(async () => {
     if (typeof url === "string" && /^https?:\/\//i.test(url))
       return shell.openExternal(url);
   });
+  handle("launch-target", (win) => {
+    const launch = launches.get(win.webContents.id);
+    launches.delete(win.webContents.id);
+    return launch ? resolveLaunch(launch) : null;
+  });
   handle("new-window", () => {
     createWindow();
     return true;
@@ -326,7 +396,10 @@ app.whenReady().then(async () => {
     buildMenu();
   });
   buildMenu();
-  createWindow();
+  const startup = [...launchPaths(process.argv), ...macOpened];
+  macOpened = [];
+  started = true;
+  openLaunch(startup, process.cwd());
   app.on("activate", () => {
     if (!BrowserWindow.getAllWindows().length) createWindow();
   });
