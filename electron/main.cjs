@@ -132,12 +132,15 @@ function openLaunch(paths, cwd) {
   if (paths.length) createWindow({ paths, cwd });
   else createWindow();
 }
+// macOS delivers Finder "Open With", double-clicks, and `open -a YAMDV file`
+// as open-file events, which can arrive before the first window exists.
 let macOpened = [],
-  macTimer;
+  macTimer,
+  started = false;
 app.on("open-file", (event, p) => {
   event.preventDefault();
   macOpened.push(p);
-  if (!app.isReady()) return;
+  if (!started) return;
   clearTimeout(macTimer);
   macTimer = setTimeout(() => {
     const paths = macOpened;
@@ -395,6 +398,7 @@ app.whenReady().then(async () => {
   buildMenu();
   const startup = [...launchPaths(process.argv), ...macOpened];
   macOpened = [];
+  started = true;
   openLaunch(startup, process.cwd());
   app.on("activate", () => {
     if (!BrowserWindow.getAllWindows().length) createWindow();

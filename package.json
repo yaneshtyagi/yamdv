@@ -65,6 +65,20 @@
         "from": "build/cli",
         "to": "bin"
       }
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown",
+          "mdown",
+          "mkd"
+        ],
+        "name": "Markdown Document",
+        "description": "Markdown document",
+        "role": "Viewer",
+        "mimeType": "text/markdown"
+      }
     ]
   },
   "dependencies": {

@@ -18,5 +18,12 @@ if [ ! -x "$APP" ]; then
   echo "yamdv: cannot find the YAMDV executable at $APP" >&2
   exit 1
 fi
-# The app resolves relative paths against this shell's working directory.
+# Pass absolute paths so they never depend on the app's working directory.
+for arg in "$@"; do
+  shift
+  case "$arg" in
+    -*|/*) set -- "$@" "$arg" ;;
+    *) set -- "$@" "$PWD/$arg" ;;
+  esac
+done
 nohup "$APP" "$@" >/dev/null 2>&1 &

@@ -41,6 +41,7 @@ try {
     ],
     { cwd: fixture, stdio: "ignore" },
   );
+  const secondExit = new Promise((resolve) => second.once("exit", resolve));
   const win = await app.waitForEvent("window");
   await expect(
     win.getByRole("heading", { name: "Gamma", exact: true }),
@@ -48,7 +49,7 @@ try {
   await expect(
     win.getByText(/missing\.md: No such file or folder/),
   ).toBeVisible();
-  await new Promise((resolve) => second.on("exit", resolve));
+  await secondExit;
   console.log("Launch checks passed.");
 } finally {
   await app.close();
