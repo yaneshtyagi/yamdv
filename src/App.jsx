@@ -121,6 +121,8 @@ export default function App() {
   const requests = useRef(new Map()),
     scrolls = useRef(new Map()),
     runRef = useRef(),
+    launchRef = useRef(),
+    launched = useRef(false),
     navRef = useRef(),
     tabBar = useRef(),
     readerRef = useRef(),
@@ -265,6 +267,13 @@ export default function App() {
   async function openPicker(kind, workspaceImport = false) {
     try {
       const result = await (kind === "folder" ? pickFolder() : pickFiles());
+      await openResult(kind, result, workspaceImport);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+  async function openResult(kind, result, workspaceImport = false) {
+    try {
       if (!result) return;
       const next = kind === "folder" ? result.files : result;
       if (workspaceImport) {
@@ -691,6 +700,23 @@ export default function App() {
     return () => window.removeEventListener("keydown", listener);
   }, []);
   useEffect(() => desktop?.onCommand((id) => runRef.current(id)), []);
+  launchRef.current = openResult;
+  useEffect(() => {
+    if (!ready || launched.current || !desktop?.launchTarget) return;
+    launched.current = true;
+    desktop
+      .launchTarget()
+      .then(async (target) => {
+        if (!target) return;
+        if (target.files)
+          await launchRef.current(
+            target.kind,
+            target.kind === "folder" ? target : target.files,
+          );
+        if (target.errors?.length) setError(target.errors.join(" "));
+      })
+      .catch((e) => setError(e.message));
+  }, [ready]);
   useEffect(() => {
     desktop?.commandState(ctx);
   }, [
